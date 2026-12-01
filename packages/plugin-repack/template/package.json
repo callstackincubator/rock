@@ -2,7 +2,7 @@
   "name": "rock-plugin-repack-template",
   "devDependencies": {
     "@rock-js/plugin-repack": "^0.15.5",
-    "@callstack/repack": "^5.2.0",
+    "@callstack/repack": "^5.4.0",
     "@rspack/core": "^1.5.0",
     "@swc/helpers": "^0.5.17"
   }

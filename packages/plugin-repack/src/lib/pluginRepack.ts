@@ -1,6 +1,7 @@
-import commands from '@callstack/repack/commands/rspack';
+import commands from '@callstack/repack/commands';
 import type {
   BundlerPluginOutput,
+  CommandType,
   PluginApi,
   StartDevServerArgs,
 } from '@rock-js/config';
@@ -28,6 +29,17 @@ type BundleArgs = Parameters<NonNullable<typeof bundleCommand>['func']>[2] & {
 
 const startCommand = commands.find((command) => command.name === 'start');
 const bundleCommand = commands.find((command) => command.name === 'bundle');
+
+// Without it Re.Pack picks the bundler from the config files in the project.
+const BUNDLER = 'rspack';
+
+function warnIfBundlerIgnored(bundler?: string) {
+  if (bundler && bundler !== BUNDLER) {
+    logger.warn(
+      `Ignoring "--bundler ${bundler}" because Rock uses Re.Pack with ${BUNDLER}.`,
+    );
+  }
+}
 
 export async function startDevServer(
   {
@@ -59,6 +71,7 @@ export async function startDevServer(
     // @ts-expect-error TODO fix getPlatforms type
     { reactNativePath, root, platforms, ...pluginConfig },
     { ...args, port },
+    BUNDLER,
   );
 }
 
@@ -77,6 +90,7 @@ export const pluginRepack =
       name: 'start',
       description: 'Starts Re.Pack dev server.',
       action: async (args: StartArgs) => {
+        warnIfBundlerIgnored(args.bundler);
         startDevServer({
           root: api.getProjectRoot(),
           reactNativeVersion: api.getReactNativeVersion(),
@@ -99,6 +113,7 @@ export const pluginRepack =
             '"rock bundle" command is missing "--entry-file" argument.',
           );
         }
+        warnIfBundlerIgnored(args.bundler);
         intro('Compiling JS bundle with Re.Pack');
         const root = api.getProjectRoot();
         const platforms = api.getPlatforms();
@@ -107,6 +122,7 @@ export const pluginRepack =
           // @ts-expect-error TODO fix getPlatforms type
           { root, platforms, ...pluginConfig },
           args,
+          BUNDLER,
         );
 
         if (args.hermes) {
@@ -132,7 +148,7 @@ export const pluginRepack =
         }
       },
       options: [
-        ...bundleCommand.options,
+        ...(bundleCommand.options as NonNullable<CommandType['options']>),
         {
           name: '--hermes',
           description:
