@@ -26,7 +26,7 @@
     "@rock-js/config": "^0.15.5"
   },
   "peerDependencies": {
-    "@callstack/repack": ">=5",
+    "@callstack/repack": ">=5.4.0",
     "@rspack/core": ">=1.2.8",
     "@swc/helpers": ">=0.5.15"
   },
