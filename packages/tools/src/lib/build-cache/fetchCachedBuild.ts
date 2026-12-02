@@ -178,7 +178,6 @@ async function extractArtifactTarballIfNeeded(artifactPath: string) {
   await tar.extract({
     file: tarPath,
     cwd: artifactPath,
-    gzip: true,
   });
   fs.unlinkSync(tarPath);
 }
