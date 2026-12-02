@@ -1,5 +1,11 @@
 # create-rock
 
+## 0.15.6
+
+### Patch Changes
+
+- 0efd71c: Upgrade `tar` to v8. tar 8 requires Node.js 22 or newer, so Rock now requires Node.js 22+ (the default template's `engines.node` is bumped to `>=22`).
+
 ## 0.15.5
 
 ## 0.15.4

@@ -1,5 +1,13 @@
 # @rnef/platform-ios
 
+## 0.15.6
+
+### Patch Changes
+
+- Updated dependencies [0efd71c]
+  - @rock-js/tools@0.15.6
+  - @rock-js/platform-apple-helpers@0.15.6
+
 ## 0.15.5
 
 ### Patch Changes
