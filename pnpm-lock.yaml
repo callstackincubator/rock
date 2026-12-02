@@ -170,8 +170,8 @@ importers:
         specifier: ^12.1.0
         version: 12.1.0
       tar:
-        specifier: ^7.5.1
-        version: 7.5.9
+        specifier: ^8.0.5
+        version: 8.0.5
       tslib:
         specifier: ^2.3.0
         version: 2.8.1
@@ -232,8 +232,8 @@ importers:
         specifier: ^1.2.8
         version: 1.2.8
       tar:
-        specifier: ^7.5.1
-        version: 7.5.9
+        specifier: ^8.0.5
+        version: 8.0.5
       tslib:
         specifier: ^2.3.0
         version: 2.8.1
@@ -529,8 +529,8 @@ importers:
         specifier: ^0.3.2
         version: 0.3.2
       tar:
-        specifier: ^7.5.1
-        version: 7.5.9
+        specifier: ^8.0.5
+        version: 8.0.5
       tslib:
         specifier: ^2.3.0
         version: 2.8.1
@@ -7881,6 +7881,10 @@ packages:
   tar@7.5.9:
     resolution: {integrity: sha512-BTLcK0xsDh2+PUe9F6c2TlRp4zOOBMTkoQHQIWSIzI0R7KG46uEwq4OPk2W7bZcprBMsuaeFsqwYr7pjh6CuHg==}
     engines: {node: '>=18'}
+
+  tar@8.0.5:
+    resolution: {integrity: sha512-iYroSHv/iVs5Bfy7uXCZVTye64oecqEETP3jvxksDcJlf8E3hreHYyhT+Qu7b+JgniditLaQbk4ZujNAnPEX9w==}
+    engines: {node: '>=22'}
 
   term-size@2.2.1:
     resolution: {integrity: sha512-wK0Ri4fOGjv/XPy8SBHZChl8CM7uMc5VML7SqiQ0zG7+J5Vr+RMQDoHa2CNT6KHUnTGIXH34UDMkPzAUyapBZg==}
@@ -18353,6 +18357,8 @@ snapshots:
       minipass: 7.1.2
       minizlib: 3.1.0
       yallist: 5.0.0
+
+  tar@8.0.5: {}
 
   term-size@2.2.1: {}
 
