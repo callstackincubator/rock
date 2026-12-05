@@ -350,6 +350,49 @@ test.each([['release'], ['debug'], ['staging']])(
   },
 );
 
+test('warms the Android bundle before Gradle and finishes server startup after launch', async () => {
+  const events: string[] = [];
+  (spawn as Mock).mockImplementation((file, commandArgs) => {
+    if (mockCallGradleInstallDebug(file, commandArgs)) {
+      events.push('build');
+    }
+    if (mockCallAdbStart(file, commandArgs, 'emulator-5552')) {
+      events.push('launch');
+    }
+    return spawnMockImplementation(file, commandArgs, {
+      adbDevicesOutput: adbDevicesOneDeviceOutput,
+    });
+  });
+  const startAfterLaunch = vi.fn();
+  const startForNativeRun = vi.fn(async () => {
+    events.push('warmup');
+    return {
+      port: '8081',
+      startupSettled: Promise.resolve(),
+      finishStartup: async () => {
+        events.push('finish');
+      },
+    };
+  });
+  await runAndroid(
+    { ...androidProject },
+    { ...args, devServer: true },
+    '/',
+    undefined,
+    { extraSources: [], ignorePaths: [], env: [], platform: 'android' },
+    startAfterLaunch,
+    '0.79.0',
+    '/path/to/react-native',
+    mockPlatforms,
+    startForNativeRun,
+  );
+  expect(startForNativeRun).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ platform: 'android' }),
+  );
+  expect(startAfterLaunch).not.toHaveBeenCalled();
+  expect(events).toEqual(['warmup', 'build', 'launch', 'finish']);
+});
+
 test('runAndroid runs gradle build with custom --appId, --appIdSuffix and --mainActivity', async () => {
   (spawn as Mock).mockImplementation((file, args) =>
     spawnMockImplementation(file, args),

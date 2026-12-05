@@ -26,6 +26,7 @@ export type RunGradleArgs = {
   androidProject: AndroidProject;
   args: BuildFlags | Flags;
   artifactName: string;
+  env?: NodeJS.ProcessEnv;
 };
 
 const getCleanedErrorMessage = (error: SubprocessError) => {
@@ -41,6 +42,7 @@ export async function runGradle({
   androidProject,
   args,
   artifactName,
+  env,
 }: RunGradleArgs) {
   const humanReadableTasks = tasks.join(', ');
   const { appId, appIdSuffix } = args as Flags;
@@ -85,7 +87,10 @@ Tasks     ${color.bold(humanReadableTasks)}`);
   const gradleWrapper = getGradleWrapper();
 
   try {
-    await spawn(gradleWrapper, gradleArgs, { cwd: androidProject.sourceDir });
+    await spawn(gradleWrapper, gradleArgs, {
+      cwd: androidProject.sourceDir,
+      ...(env && { env }),
+    });
     loader.stop(`Built the app`);
   } catch (error) {
     loader.stop('Failed to build the app');

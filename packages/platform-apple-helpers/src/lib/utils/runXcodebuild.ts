@@ -198,6 +198,7 @@ export async function runXcodebuild(
   args: string[],
   options: {
     cwd?: string;
+    env?: NodeJS.ProcessEnv;
     reportProgress?: boolean;
   } = { reportProgress: true },
 ) {
@@ -228,6 +229,7 @@ export async function runXcodebuild(
   try {
     const process = spawn('xcodebuild', args, {
       cwd: options.cwd,
+      ...(options.env && { env: options.env }),
     });
 
     for await (const chunk of process) {

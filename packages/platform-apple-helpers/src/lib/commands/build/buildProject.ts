@@ -15,6 +15,7 @@ export const buildProject = async ({
   configuration,
   destinations,
   args,
+  env,
 }: {
   xcodeProject: XcodeProjectInfo;
   sourceDir: string;
@@ -23,6 +24,7 @@ export const buildProject = async ({
   configuration: string;
   destinations: string[];
   args: RunFlags | BuildFlags;
+  env?: NodeJS.ProcessEnv;
 }): Promise<void> => {
   if (!supportedPlatforms[platformName]) {
     throw new RockError(
@@ -67,6 +69,7 @@ Configuration   ${color.bold(configuration)}`);
 
   const { errorSummary } = await runXcodebuild(xcodebuildArgs, {
     cwd: sourceDir,
+    env,
   });
 
   if (errorSummary) {

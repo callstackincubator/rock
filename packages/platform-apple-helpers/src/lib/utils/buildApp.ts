@@ -31,6 +31,8 @@ type SharedBuildAppOptions = {
   binaryPath?: string;
   usePrebuiltRNCore?: boolean;
   skipCache?: boolean;
+  beforeBuild?: () => Promise<void>;
+  buildEnv?: NodeJS.ProcessEnv;
 };
 
 export async function buildApp({
@@ -49,6 +51,8 @@ export async function buildApp({
   deviceOrSimulator,
   usePrebuiltRNCore,
   skipCache,
+  beforeBuild,
+  buildEnv,
 }:
   | ({
       brownfield?: false;
@@ -68,6 +72,7 @@ export async function buildApp({
     const infoPlistPath = path.join(binaryPath, 'Info.plist');
     const infoPlistJson = await getInfoPlist(infoPlistPath);
     const bundleIdentifier = infoPlistJson?.['CFBundleIdentifier'] ?? 'unknown';
+    await beforeBuild?.();
 
     return {
       appPath: binaryPath,
@@ -143,6 +148,7 @@ export async function buildApp({
     deviceName,
   });
 
+  await beforeBuild?.();
   await buildProject({
     xcodeProject,
     sourceDir,
@@ -150,7 +156,17 @@ export async function buildApp({
     scheme,
     configuration,
     destinations,
-    args,
+    // Rock owns bundler startup when a native-run hook is configured.
+    args: beforeBuild
+      ? {
+          ...args,
+          extraParams: [
+            ...(args.extraParams ?? []),
+            'RCT_NO_LAUNCH_PACKAGER=1',
+          ],
+        }
+      : args,
+    env: buildEnv,
   });
 
   const buildSettings = await getBuildSettings({
