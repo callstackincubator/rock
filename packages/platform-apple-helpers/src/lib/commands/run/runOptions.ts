@@ -40,11 +40,12 @@ export const getRunOptions = ({ platformName }: BuilderCommand) => {
     {
       name: '--dev-server',
       description:
-        'Automatically start a dev server (bundler) after building the app.',
+        'Automatically start the bundler and warm up the selected platform if supported.',
     },
     {
       name: '--host <string>',
-      description: 'Specify a custom host for the dev server (bundler) after building the app.',
+      description:
+        'Specify a custom host for the dev server (bundler) after building the app.',
       default: '',
     },
     ...getBuildOptions({ platformName }),

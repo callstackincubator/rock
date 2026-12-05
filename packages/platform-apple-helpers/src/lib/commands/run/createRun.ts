@@ -1,6 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { StartDevServerArgs } from '@rock-js/config';
+import type {
+  NativeRunDevServer,
+  StartBundlerForNativeRun,
+  StartDevServerArgs,
+} from '@rock-js/config';
 import type { FingerprintOptions, RemoteBuildCache } from '@rock-js/tools';
 import {
   color,
@@ -38,6 +42,7 @@ export const createRun = async ({
   reactNativeVersion,
   platforms,
   startDevServer,
+  startForNativeRun,
   usePrebuiltRNCore,
 }: {
   platformName: ApplePlatform;
@@ -50,8 +55,14 @@ export const createRun = async ({
   reactNativeVersion: string;
   platforms: { [platform: string]: object };
   startDevServer: (options: StartDevServerArgs) => void;
+  startForNativeRun?: StartBundlerForNativeRun;
   usePrebuiltRNCore?: boolean;
 }) => {
+  const devServerArgs = () => ({
+    interactive: isInteractive(),
+    clientLogs: args.clientLogs ?? true,
+    host: args.host,
+  });
   const startDevServerHelper = () => {
     if (args.devServer) {
       logger.info('Starting dev server...');
@@ -60,11 +71,7 @@ export const createRun = async ({
         reactNativePath,
         reactNativeVersion,
         platforms,
-        args: {
-          interactive: isInteractive(),
-          clientLogs: args.clientLogs ?? true,
-          host: args.host,
-        },
+        args: devServerArgs(),
       });
     }
   };
@@ -155,6 +162,30 @@ export const createRun = async ({
     );
   }
   const device = await selectDevice(devices, args);
+  let server: NativeRunDevServer | undefined;
+  let started = false;
+  // An in-process bundler may modify its environment during initialization.
+  const buildEnv =
+    args.devServer && startForNativeRun ? { ...process.env } : undefined;
+  const beforeBuild =
+    args.devServer && startForNativeRun
+      ? async () => {
+          if (!started) {
+            started = true;
+            server = await startForNativeRun({
+              args: devServerArgs(),
+              platform: platformName,
+            });
+          }
+        }
+      : undefined;
+  const finishDevServerStartup = async () => {
+    if (beforeBuild) {
+      await server?.finishStartup();
+    } else {
+      startDevServerHelper();
+    }
+  };
 
   if (device) {
     if (device.type !== deviceOrSimulator) {
@@ -185,11 +216,13 @@ ${devices
           deviceOrSimulator,
           fingerprintOptions,
           usePrebuiltRNCore,
+          beforeBuild,
+          buildEnv,
         }),
       ]);
 
+      await server?.startupSettled;
       await runOnSimulator(device, appPath, infoPlistPath);
-      startDevServerHelper();
     } else if (device.type === 'device') {
       const { appPath, bundleIdentifier } = await buildApp({
         args,
@@ -203,16 +236,19 @@ ${devices
         deviceOrSimulator,
         fingerprintOptions,
         usePrebuiltRNCore,
+        beforeBuild,
+        buildEnv,
       });
 
+      await server?.startupSettled;
       await runOnDevice(
         device,
         appPath,
         projectConfig.sourceDir,
         bundleIdentifier,
       );
-      startDevServerHelper();
     }
+    await finishDevServerStartup();
     return;
   } else {
     const bootedDevices = devices.filter(
@@ -259,9 +295,12 @@ ${devices
             deviceOrSimulator,
             fingerprintOptions,
             usePrebuiltRNCore,
+            beforeBuild,
+            buildEnv,
           }),
         ]);
 
+      await server?.startupSettled;
       if (bootedDevice.type === 'simulator') {
         await runOnSimulator(bootedDevice, appPath, infoPlistPath);
       } else {
@@ -273,7 +312,7 @@ ${devices
         );
       }
     }
-    startDevServerHelper();
+    await finishDevServerStartup();
   }
 };
 

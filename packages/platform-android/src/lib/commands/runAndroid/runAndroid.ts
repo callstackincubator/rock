@@ -4,7 +4,10 @@ import type {
   AndroidProjectConfig,
   Config,
 } from '@react-native-community/cli-types';
-import type { StartDevServerArgs } from '@rock-js/config';
+import type {
+  StartBundlerForNativeRun,
+  StartDevServerArgs,
+} from '@rock-js/config';
 import type { FingerprintOptions, RemoteBuildCache } from '@rock-js/tools';
 import {
   color,
@@ -56,7 +59,13 @@ export async function runAndroid(
   reactNativeVersion: string,
   reactNativePath: string,
   platforms: { [platform: string]: object },
+  startForNativeRun?: StartBundlerForNativeRun,
 ) {
+  const devServerArgs = () => ({
+    interactive: isInteractive(),
+    clientLogs: args.clientLogs ?? true,
+    host: args.host,
+  });
   const startDevServerHelper = () => {
     if (args.devServer) {
       logger.info('Starting dev server...');
@@ -65,11 +74,7 @@ export async function runAndroid(
         reactNativePath,
         reactNativeVersion,
         platforms,
-        args: {
-          interactive: isInteractive(),
-          clientLogs: args.clientLogs ?? true,
-          host: args.host,
-        },
+        args: devServerArgs(),
       });
     }
   };
@@ -98,19 +103,40 @@ export async function runAndroid(
     sourceDir: androidProject.sourceDir,
   });
 
+  // An in-process bundler may modify its environment during initialization.
+  const env =
+    args.devServer && startForNativeRun ? { ...process.env } : undefined;
+  const prepareDevServer = async () => {
+    if (!args.devServer || !startForNativeRun) {
+      return;
+    }
+    const server = await startForNativeRun({
+      args: { ...devServerArgs(), port: args.port },
+      platform: 'android',
+    });
+    if (server) {
+      args.port = server.port;
+    }
+    return server;
+  };
+
   if (device) {
     if (!(await getDevices()).find((d) => d === device.deviceId)) {
       // deviceId is undefined until it's launched, hence overwriting it here
       device.deviceId = await tryLaunchEmulator(device.readableName);
     }
     if (device.deviceId) {
+      const server = await prepareDevServer();
       if (!binaryPath) {
-        await runGradle({ tasks, androidProject, args, artifactName });
+        await runGradle({ tasks, androidProject, args, artifactName, env });
       }
+      await server?.startupSettled;
       await runOnDevice({ device, androidProject, args, tasks, binaryPath });
+      await server?.finishStartup();
     }
   } else {
-    if ((await getDevices()).length === 0) {
+    let connectedDevices = await getDevices();
+    if (connectedDevices.length === 0) {
       if (isInteractive()) {
         await selectAndLaunchDevice();
       } else {
@@ -119,20 +145,35 @@ export async function runAndroid(
         );
         await tryLaunchEmulator();
       }
-    }
-
-    if (!binaryPath) {
-      await runGradle({ tasks, androidProject, args, artifactName });
-    }
-
-    for (const device of await listAndroidDevices()) {
-      if (device.connected) {
-        await runOnDevice({ device, androidProject, args, tasks, binaryPath });
+      if (args.devServer && startForNativeRun) {
+        connectedDevices = await getDevices();
       }
     }
+
+    const server =
+      connectedDevices.length > 0 ? await prepareDevServer() : undefined;
+    if (!binaryPath) {
+      await runGradle({ tasks, androidProject, args, artifactName, env });
+    }
+
+    const targets = (await listAndroidDevices()).filter(
+      (device) => device.connected,
+    );
+    if (server && targets.length === 0) {
+      throw new RockError(
+        'No Android device is connected for installation and launch.',
+      );
+    }
+    await server?.startupSettled;
+    for (const device of targets) {
+      await runOnDevice({ device, androidProject, args, tasks, binaryPath });
+    }
+    await server?.finishStartup();
   }
 
-  startDevServerHelper();
+  if (!startForNativeRun) {
+    startDevServerHelper();
+  }
 }
 
 async function selectAndLaunchDevice() {
@@ -307,11 +348,11 @@ export const runOptions = [
   {
     name: '--dev-server',
     description:
-      'Automatically start a dev server (bundler) after building the app.',
+      'Automatically start the bundler and warm up the selected platform if supported.',
   },
   {
     name: '--host <string>',
-    description: 'Specify a custom host for the dev server (bundler) after building the app.',
+    description: 'Specify a custom host for the dev server (bundler).',
     default: '',
-  }
+  },
 ];

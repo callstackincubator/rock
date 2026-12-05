@@ -27,6 +27,7 @@ export function registerRunCommand(
         api.getReactNativeVersion(),
         api.getReactNativePath(),
         api.getPlatforms(),
+        api.getBundlerNativeStart?.(),
       );
       outro('Success 🎉.');
     },

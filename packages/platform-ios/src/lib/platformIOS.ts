@@ -65,6 +65,7 @@ export const platformIOS =
           reactNativeVersion: api.getReactNativeVersion(),
           platforms: api.getPlatforms(),
           startDevServer: api.getBundlerStart(),
+          startForNativeRun: api.getBundlerNativeStart?.(),
           usePrebuiltRNCore: api.getUsePrebuiltRNCore(),
         });
         outro('Success 🎉.');

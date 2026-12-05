@@ -35,10 +35,27 @@ export type StartDevServerArgs = {
 
 type StartDevServerFunction = (options: StartDevServerArgs) => Promise<void>;
 
+export type NativeRunDevServer = {
+  port: string;
+  /** Waits for startup to settle without preventing native launch on failure. */
+  startupSettled: Promise<void>;
+  /** Reports a startup failure or enables interactions after native launch. */
+  finishStartup: () => Promise<void>;
+};
+
+export type StartBundlerForNativeRun = (options: {
+  args: DevServerArgs;
+  platform: string;
+}) => Promise<NativeRunDevServer | undefined>;
+
 export type BundlerPluginOutput = {
   name: string;
   description: string;
   start: StartDevServerFunction;
+  /** Optional for bundlers that can warm up without taking over the terminal. */
+  startForNativeRun?: (
+    options: StartDevServerArgs & { platform: string },
+  ) => Promise<NativeRunDevServer | undefined>;
 };
 
 export type PlatformOutput = PluginOutput & {
@@ -56,6 +73,7 @@ export type PluginApi = {
   >;
   getFingerprintOptions: () => FingerprintOptions;
   getBundlerStart: () => ({ args }: { args: DevServerArgs }) => void;
+  getBundlerNativeStart?: () => StartBundlerForNativeRun | undefined;
   getUsePrebuiltRNCore: () => boolean;
 };
 
@@ -231,6 +249,21 @@ Read more: ${colorLink('https://rockjs.dev/docs/configuration#github-actions-pro
           platforms: api.getPlatforms(),
         });
       },
+    getBundlerNativeStart: () => {
+      const start = bundler?.startForNativeRun;
+      if (!start) {
+        return undefined;
+      }
+      return ({ args, platform }: { args: DevServerArgs; platform: string }) =>
+        start({
+          root: api.getProjectRoot(),
+          args,
+          platform,
+          reactNativeVersion: api.getReactNativeVersion(),
+          reactNativePath: api.getReactNativePath(),
+          platforms: api.getPlatforms(),
+        });
+    },
     getUsePrebuiltRNCore: () => validatedConfig.usePrebuiltRNCore ?? true,
   };
 
