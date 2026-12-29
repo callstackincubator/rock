@@ -1,5 +1,15 @@
 # create-rock
 
+## 0.16.0
+
+### Minor Changes
+
+- 01a3823: Support React Native 0.89. `rock start` now uses Metro 0.88 and runs `react-native/setup-env` before the app. `rock bundle` uses the default transform profile of the project's React Native (`hermes-stable` on 0.89). Rock now uses `@react-native-community/cli-*` 21 internally, and `create-rock` removes only the Community CLI packages a project has.
+
+### Patch Changes
+
+- 0efd71c: Upgrade `tar` to v8. tar 8 requires Node.js 22 or newer, so Rock now requires Node.js 22+ (the default template's `engines.node` is bumped to `>=22`).
+
 ## 0.15.5
 
 ## 0.15.4
