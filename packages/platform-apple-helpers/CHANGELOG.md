@@ -1,5 +1,16 @@
 # @rnef/platform-apple-helpers
 
+## 0.16.0
+
+### Minor Changes
+
+- 01a3823: Support React Native 0.89. `rock start` now uses Metro 0.88 and runs `react-native/setup-env` before the app. `rock bundle` uses the default transform profile of the project's React Native (`hermes-stable` on 0.89). Rock now uses `@react-native-community/cli-*` 21 internally, and `create-rock` removes only the Community CLI packages a project has.
+
+### Patch Changes
+
+- Updated dependencies [0efd71c]
+  - @rock-js/tools@0.16.0
+
 ## 0.15.5
 
 ### Patch Changes

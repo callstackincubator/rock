@@ -1,5 +1,12 @@
 # @rnef/provider-github
 
+## 0.16.0
+
+### Patch Changes
+
+- Updated dependencies [0efd71c]
+  - @rock-js/tools@0.16.0
+
 ## 0.15.5
 
 ### Patch Changes
