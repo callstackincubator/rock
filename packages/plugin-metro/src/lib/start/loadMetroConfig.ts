@@ -49,27 +49,50 @@ function getCommunityCliDefaultConfig(
     );
   }
 
-  const require = createRequire(import.meta.url);
   return {
     resolver,
     serializer: {
-      // We can include multiple copies of InitializeCore here because metro will
+      // We can include multiple copies of the setup module here because metro will
       // only add ones that are already part of the bundle
       getModulesRunBeforeMainModule: () => [
-        require.resolve(
+        resolveSetupEnvModule(
+          'react-native',
+          ctx.root,
           path.join(ctx.reactNativePath, 'Libraries/Core/InitializeCore'),
-          { paths: [ctx.root] },
         ),
-        ...outOfTreePlatforms.map((platform) =>
-          require.resolve(
-            // @ts-expect-error - TBD
-            `${ctx.platforms[platform].npmPackageName}/Libraries/Core/InitializeCore`,
-            { paths: [ctx.root] },
-          ),
-        ),
+        ...outOfTreePlatforms.map((platform) => {
+          // @ts-expect-error - TBD
+          const packageName: string = ctx.platforms[platform].npmPackageName;
+          return resolveSetupEnvModule(
+            packageName,
+            ctx.root,
+            `${packageName}/Libraries/Core/InitializeCore`,
+          );
+        }),
       ],
     },
   };
+}
+
+/**
+ * Resolve the module that sets up the React Native environment before the
+ * main module runs.
+ *
+ * React Native 0.87+ exports it as `<package>/setup-env`. From 0.89 nothing in
+ * the bundle imports `Libraries/Core/InitializeCore` any more, so Metro would
+ * skip it. Older versions only have `InitializeCore` (`legacyModule`).
+ */
+export function resolveSetupEnvModule(
+  packageName: string,
+  root: string,
+  legacyModule: string,
+): string {
+  const require = createRequire(import.meta.url);
+  try {
+    return require.resolve(`${packageName}/setup-env`, { paths: [root] });
+  } catch {
+    return require.resolve(legacyModule, { paths: [root] });
+  }
 }
 
 /**
@@ -101,11 +124,19 @@ export default async function loadMetroConfig(
     );
   }
 
+  // Up to RN 0.87, `getDefaultConfig` sets this flag, so a project config that
+  // doesn't extend `@react-native/metro-config` can be detected. RN 0.88+ dropped it.
+  const rnGlobal = globalThis as {
+    __REACT_NATIVE_METRO_CONFIG_LOADED?: boolean;
+  };
+  const isRnMetroConfigLoaded = () =>
+    rnGlobal.__REACT_NATIVE_METRO_CONFIG_LOADED === true;
+  rnGlobal.__REACT_NATIVE_METRO_CONFIG_LOADED = false;
   // Get the RN defaults before our customisations
   const defaultConfig = RNMetroConfig.getDefaultConfig(ctx.root);
+  const canDetectNotExtendedConfig = isRnMetroConfigLoaded();
   // Unflag the config as being loaded - it must be loaded again in userland.
-  // @ts-expect-error - overriding global
-  global.__REACT_NATIVE_METRO_CONFIG_LOADED = false;
+  rnGlobal.__REACT_NATIVE_METRO_CONFIG_LOADED = false;
 
   // Add our defaults to `@react-native/metro-config` before the user config
   // loads them.
@@ -141,8 +172,7 @@ export default async function loadMetroConfig(
 
   logger.debug(`Reading Metro config from ${projectConfig.filepath}`);
 
-  // @ts-expect-error - we're fine with this
-  if (!global.__REACT_NATIVE_METRO_CONFIG_LOADED) {
+  if (canDetectNotExtendedConfig && !isRnMetroConfigLoaded()) {
     const warning = `
 =================================================================================================
 From React Native 0.73, your project's Metro config should extend '@react-native/metro-config'
@@ -160,10 +190,33 @@ This warning will be removed in future (https://github.com/facebook/metro/issues
   const config = await loadConfig({ cwd, ...options });
 
   if (typeof RNMetroConfig.setFrameworkDefaults === 'function') {
-    return config;
+    return withGlobalPrefixedRunModuleStatement(config);
   } else {
     // Fallback to the old API for RN < 0.81
     const overrideConfig = getCommunityCliDefaultConfig(ctx, config);
-    return mergeConfig(config, overrideConfig);
+    return withGlobalPrefixedRunModuleStatement(
+      mergeConfig(config, overrideConfig),
+    );
   }
+}
+
+/**
+ * Metro 0.88 defines `__r` with `transformer.globalPrefix`, but the
+ * `metro-config` defaults of React Native 0.88 and older run the main module
+ * with a bare `__r(...)`. Prefix that old default so the bundle can start.
+ */
+function withGlobalPrefixedRunModuleStatement(config: ConfigT): ConfigT {
+  const { globalPrefix } = config.transformer;
+  if (
+    !globalPrefix ||
+    config.serializer.getRunModuleStatement(0, globalPrefix) !== '__r(0);'
+  ) {
+    return config;
+  }
+  return mergeConfig(config, {
+    serializer: {
+      getRunModuleStatement: (moduleId, prefix = '') =>
+        `${prefix}__r(${JSON.stringify(moduleId)});`,
+    },
+  });
 }

@@ -24,7 +24,7 @@
     "tslib": "^2.3.0"
   },
   "devDependencies": {
-    "@react-native-community/cli-types": "^20.0.0",
+    "@react-native-community/cli-types": "^21.1.2",
     "@rock-js/config": "^0.15.5"
   },
   "publishConfig": {
