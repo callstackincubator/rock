@@ -20,8 +20,8 @@
     "publish:verdaccio": "npm publish --registry http://localhost:4873 --userconfig ../../.npmrc"
   },
   "dependencies": {
-    "@react-native-community/cli-config-apple": "^20.0.0",
-    "@react-native-community/cli-types": "^20.0.0",
+    "@react-native-community/cli-config-apple": "^21.1.2",
+    "@react-native-community/cli-types": "^21.1.2",
     "@rock-js/platform-apple-helpers": "^0.15.5",
     "@rock-js/tools": "^0.15.5",
     "tslib": "^2.3.0"

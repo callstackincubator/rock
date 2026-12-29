@@ -30,12 +30,27 @@ type BundleCommandArgs = {
   sourcemapSourcesRoot?: string;
   sourcemapUseAbsolutePath: boolean;
   verbose: boolean;
-  unstableTransformProfile: string;
+  unstableTransformProfile?: string;
   indexedRamBundle?: boolean;
   resolverOption?: Array<string>;
   // custom flags
   hermes: boolean;
 };
+
+type UpstreamBundleCommand = {
+  options?: Array<{ name: string; default?: unknown }>;
+};
+
+/**
+ * React Native 0.89 changed the default transform profile from `default` to
+ * `hermes-stable`, so use the default of the project's React Native.
+ */
+function getTransformProfileDefault(bundleCommand: UpstreamBundleCommand) {
+  const option = bundleCommand.options?.find(({ name }) =>
+    name.startsWith('--unstable-transform-profile'),
+  );
+  return typeof option?.default === 'string' ? option.default : 'default';
+}
 
 export function registerBundleCommand(api: PluginApi) {
   api.registerCommand({
@@ -64,7 +79,12 @@ export function registerBundleCommand(api: PluginApi) {
       await bundleCommand.func(
         undefined,
         { root, reactNativeVersion, reactNativePath, platforms },
-        args,
+        {
+          ...args,
+          unstableTransformProfile:
+            args.unstableTransformProfile ??
+            getTransformProfileDefault(bundleCommand),
+        },
       );
 
       if (args.hermes) {
@@ -155,8 +175,7 @@ export function registerBundleCommand(api: PluginApi) {
       {
         name: '--unstable-transform-profile <string>',
         description:
-          'Experimental, transform JS for a specific JS engine. Currently supported: hermes, hermes-canary, default',
-        default: 'default',
+          'Experimental, transform JS for a specific JS engine. Currently supported: hermes-stable, hermes-canary, default. Defaults to the default of your React Native version',
       },
       {
         name: '--asset-catalog-dest [string]',

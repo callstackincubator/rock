@@ -372,7 +372,7 @@ The `bundle` command creates an optimized JavaScript bundle for your application
 | `--sourcemap-sources-root <string>`     | Path to make sourcemap's sources entries relative to, ex. /root/dir                                  |
 | `--sourcemap-use-absolute-path`         | Report SourceMapURL using its full path (default: false)                                             |
 | `--assets-dest <string>`                | Directory name where to store assets referenced in the bundle                                        |
-| `--unstable-transform-profile <string>` | Experimental, transform JS for a specific JS engine (default: "default")                             |
+| `--unstable-transform-profile <string>` | Experimental, transform JS for a specific JS engine (default: "default", RN 0.89+: "hermes-stable")  |
 | `--asset-catalog-dest [string]`         | Path where to create an iOS Asset Catalog for images                                                 |
 | `--reset-cache`                         | Removes cached files (default: false)                                                                |
 | `--read-global-cache`                   | Try to fetch transformed JS code from the global cache, if configured (default: false)               |
