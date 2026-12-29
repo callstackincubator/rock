@@ -33,14 +33,14 @@ export async function initInExistingProject(projectRoot: string) {
   loader.stop(`Added ${color.bold('Rock')} dependencies`);
 
   // 2) Remove community CLI deps
-  const rnCliPackages = [
-    '@react-native-community/cli',
-    '@react-native-community/cli-platform-android',
-    '@react-native-community/cli-platform-ios',
-  ];
-  loader.start(`Removing ${color.bold('React Native Community CLI')} packages`);
-  await removeDependencies(projectRoot, pkgManager, rnCliPackages);
-  loader.stop(`Removed ${color.bold('React Native Community CLI')} packages`);
+  const rnCliPackages = getInstalledRnCliPackages(projectRoot);
+  if (rnCliPackages.length > 0) {
+    loader.start(
+      `Removing ${color.bold('React Native Community CLI')} packages`,
+    );
+    await removeDependencies(projectRoot, pkgManager, rnCliPackages);
+    loader.stop(`Removed ${color.bold('React Native Community CLI')} packages`);
+  }
 
   // 3) Ensure .gitignore includes .rock/
   loader.start(`Adding ${color.bold('.gitignore')} entry for .rock/`);
@@ -316,6 +316,30 @@ function updatePackageJsonScripts(projectRoot: string) {
     .replaceAll('--buildFolder', '--build-folder');
 
   fs.writeFileSync(packageJsonPath, replaced);
+}
+
+const RN_CLI_PACKAGES = [
+  '@react-native-community/cli',
+  '@react-native-community/cli-platform-android',
+  '@react-native-community/cli-platform-ios',
+];
+
+/**
+ * The Community CLI packages the project depends on. React Native 0.89
+ * projects have no `cli-platform-*` packages, and removing a package that
+ * isn't installed fails the whole remove command.
+ */
+export function getInstalledRnCliPackages(projectRoot: string): string[] {
+  const packageJsonPath = path.join(projectRoot, 'package.json');
+  if (!fs.existsSync(packageJsonPath)) {
+    return [];
+  }
+  const { dependencies = {}, devDependencies = {} } = JSON.parse(
+    fs.readFileSync(packageJsonPath, 'utf8'),
+  );
+  return RN_CLI_PACKAGES.filter(
+    (name) => name in dependencies || name in devDependencies,
+  );
 }
 
 async function addDevDependencies(

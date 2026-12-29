@@ -2,7 +2,11 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { cleanup, getTempDirectory, writeFiles } from '@rock-js/test-helpers';
 import * as tools from '@rock-js/tools';
-import { updateAndroidBuildGradle, updatePodfile } from '../initInExistingProject.js';
+import {
+  getInstalledRnCliPackages,
+  updateAndroidBuildGradle,
+  updatePodfile,
+} from '../initInExistingProject.js';
 
 const directory = getTempDirectory('test_updateAndroidBuildGradle');
 
@@ -190,3 +194,46 @@ end
   });
 });
 
+describe('getInstalledRnCliPackages', () => {
+  it('returns only the Community CLI packages a React Native 0.89 project has', () => {
+    writeFiles(directory, {
+      'package.json': JSON.stringify({
+        devDependencies: { '@react-native-community/cli': '21.1.2' },
+      }),
+    });
+
+    expect(getInstalledRnCliPackages(directory)).toEqual([
+      '@react-native-community/cli',
+    ]);
+  });
+
+  it('returns all three for a project on React Native 0.88 or older', () => {
+    writeFiles(directory, {
+      'package.json': JSON.stringify({
+        devDependencies: {
+          '@react-native-community/cli-platform-ios': '20.0.0',
+          '@react-native-community/cli': '20.0.0',
+          '@react-native-community/cli-platform-android': '20.0.0',
+        },
+      }),
+    });
+
+    expect(getInstalledRnCliPackages(directory)).toEqual([
+      '@react-native-community/cli',
+      '@react-native-community/cli-platform-android',
+      '@react-native-community/cli-platform-ios',
+    ]);
+  });
+
+  it('also finds the packages in dependencies', () => {
+    writeFiles(directory, {
+      'package.json': JSON.stringify({
+        dependencies: { '@react-native-community/cli': '21.1.2' },
+      }),
+    });
+
+    expect(getInstalledRnCliPackages(directory)).toEqual([
+      '@react-native-community/cli',
+    ]);
+  });
+});
